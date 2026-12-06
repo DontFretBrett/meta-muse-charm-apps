@@ -29,6 +29,7 @@ The phone-handoff pattern was verified end-to-end in a blinds-controller app. A 
 | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) | How to ask Muse for an app, open it on the Charm, and iterate on the device. |
 | [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md) | What failed during testing and what worked instead. |
 | [examples/charm-test.html](examples/charm-test.html) | A self-contained test app with a speed test, reaction-time touch test, screen color test, and save/results screen. Built to the design system and verified on a real Charm. |
+| [skills/charm-design-system/](skills/charm-design-system/) | The design system as an installable [Agent Skill](https://agentskills.io/home) — drop the folder into any skills-compatible agent and it will build Charm apps to these rules on its own. |
 
 ## Who this is for
 
