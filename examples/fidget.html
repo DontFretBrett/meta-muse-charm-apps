@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<meta name="color-scheme" content="light only" />
+<link rel="icon" href="data:," />
+<title>Fidget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light only;
+    --device:#fff7e6;
+    --device-edge:#ffd6a5;
+    --screen:#fffdf7;
+    --ink:#3a2e3f;
+    --muted:#7d6e87;
+    --pink:#ffb3d9; --pink-d:#ff7eb6;
+    --blue:#a8d8ff; --blue-d:#5aa9e6;
+    --mint:#a7e8d0; --mint-d:#3cb48a;
+    --lav:#d0bfff; --lav-d:#9775fa;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#fff7e6;overflow:hidden;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent}
+  body{font-family:"Baloo 2",system-ui,sans-serif;color:var(--ink)}
+  #stage{
+    position:fixed;left:50%;top:50%;width:480px;height:480px;overflow:hidden;
+    clip-path:inset(0 round 144px);
+    background:linear-gradient(145deg,#fff8e7,var(--device) 42%,#ffe8cc);
+  }
+  /* Beveled rim — inset light/shade only, runs edge-to-edge under the hardware clip */
+  .bevel{
+    position:absolute;inset:0;pointer-events:none;z-index:30;
+    box-shadow:
+      inset 4px 4px 0 rgba(255,255,255,.95),
+      inset -6px -6px 0 rgba(160,90,20,.14),
+      inset 0 0 0 3px rgba(255,213,165,.85),
+      inset 0 10px 24px rgba(255,255,255,.55),
+      inset 0 -14px 28px rgba(160,90,20,.12);
+  }
+  .screen{
+    position:absolute;inset:16px;
+    background:var(--screen);
+    border-radius:118px;
+    box-shadow:
+      inset 0 3px 10px rgba(70,40,60,.20),
+      inset 0 -2px 0 rgba(255,255,255,.9),
+      inset 0 0 0 2px rgba(255,255,255,.65);
+  }
+  /* Frame notch — the device rim dips down in one smooth teardrop around the
+     camera (guide geometry for a 16px rim: 150px wide at the inner line,
+     46px deep at centre, bottom at y=64 where the safe content top begins) */
+  .notch{position:absolute;inset:0;z-index:1;pointer-events:none}
+  .content{
+    position:absolute;left:48px;right:48px;top:64px;bottom:48px;
+    display:flex;flex-direction:column;gap:8px;z-index:2;
+  }
+
+  /* Top bar — counter left, toggles right; centre stays clear of the camera zone */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:48px;flex:none}
+  .counter{
+    display:flex;align-items:baseline;gap:7px;
+    background:var(--ink);color:#fff;border-radius:999px;padding:6px 14px 7px 13px;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.15);
+  }
+  .counter span{font-size:13px;letter-spacing:.1em;font-weight:800;opacity:.85}
+  .counter b{font-size:28px;line-height:1;min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+  .toggles{display:flex;gap:8px;align-items:center}
+  .toggle-btn{
+    width:48px;height:48px;border-radius:50%;border:2px solid rgba(0,0,0,.06);
+    background:var(--card);font-size:20px;cursor:pointer;display:grid;place-items:center;
+    box-shadow:0 3px 0 rgba(0,0,0,.12);transition:transform .08s,box-shadow .08s,opacity .2s;
+    font-family:inherit;padding:0;
+  }
+  .toggle-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+  .toggle-btn[aria-pressed="false"]{opacity:.45;filter:grayscale(.6)}
+  .reset{
+    height:48px;padding:0 15px;border-radius:999px;border:2px solid rgba(0,0,0,.06);background:var(--card);
+    font-family:inherit;font-weight:800;font-size:15px;color:var(--ink);cursor:pointer;
+    box-shadow:0 3px 0 rgba(0,0,0,.1);white-space:nowrap;
+  }
+  .reset:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.1)}
+
+  /* Grid — wide centre cross-gap gives the avatar clear padding so it never covers the inner labels/pills */
+  .grid{position:relative;flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:24px}
+  .cell{
+    border-radius:22px;padding:8px 10px 6px;position:relative;overflow:hidden;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.85),inset 0 -3px 0 rgba(0,0,0,.06),0 6px 14px rgba(90,50,80,.08);
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .cell-pink{background:#ffe3f1}
+  .cell-blue{background:#dff1ff}
+  .cell-mint{background:#dcf7ec}
+  .cell-lav{background:#f3efff}
+  .cell-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:24px}
+  .label{font-weight:800;font-size:15px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap}
+  .count-pill{font-size:13px;font-weight:800;background:rgba(255,255,255,.8);color:var(--ink);padding:2px 8px;border-radius:999px;border:1px solid rgba(0,0,0,.06);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .control{flex:1;display:flex;align-items:center;justify-content:center;width:100%}
+
+  /* 1 — Big Button */
+  .big-btn-wrap{position:relative;width:76px;height:76px;display:grid;place-items:center}
+  .big-btn{
+    width:70px;height:70px;border-radius:50%;border:none;cursor:pointer;position:relative;
+    background:radial-gradient(circle at 32% 28%,#ffd6e8,var(--pink) 42%,var(--pink-d) 78%);
+    box-shadow:0 8px 0 #d6336c,0 12px 20px rgba(214,51,108,.35),inset 0 3px 6px rgba(255,255,255,.9),inset 0 -6px 10px rgba(160,0,60,.18);
+    transition:transform .06s,box-shadow .06s;
+    font-size:26px;color:#d6336c;font-family:inherit;
+  }
+  .big-btn:active{transform:translateY(6px);box-shadow:0 2px 0 #d6336c,0 4px 10px rgba(214,51,108,.3),inset 0 3px 6px rgba(255,255,255,.8)}
+  .pop-ring{position:absolute;inset:0;border-radius:50%;border:3px solid var(--pink-d);opacity:0;pointer-events:none}
+  .pop-ring.go{animation:pop .45s ease-out}
+  @keyframes pop{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+
+  /* 2 — Knob */
+  .knob-wrap{position:relative;width:76px;height:76px;flex:none}
+  .knob-ticks{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -135deg, rgba(0,0,0,.14) 0deg 2deg, transparent 2deg 27deg, rgba(0,0,0,.14) 27deg 29deg, transparent 29deg 54deg, rgba(0,0,0,.14) 54deg 56deg, transparent 56deg 81deg, rgba(0,0,0,.14) 81deg 83deg, transparent 83deg 108deg, rgba(0,0,0,.14) 108deg 110deg, transparent 110deg 135deg, rgba(0,0,0,.14) 135deg 137deg, transparent 137deg 162deg, rgba(0,0,0,.14) 162deg 164deg, transparent 164deg 189deg, rgba(0,0,0,.14) 189deg 191deg, transparent 191deg 216deg, rgba(0,0,0,.14) 216deg 218deg, transparent 218deg 243deg, rgba(0,0,0,.14) 243deg 245deg, transparent 245deg 270deg, rgba(0,0,0,.22) 270deg 272deg, transparent 272deg 360deg);opacity:.7}
+  .knob{
+    position:absolute;inset:9px;border-radius:50%;border:none;cursor:grab;touch-action:none;padding:0;
+    background:radial-gradient(circle at 35% 30%,#e7f5ff,var(--blue) 45%,var(--blue-d) 85%);
+    box-shadow:0 6px 0 #3a7fc1,0 10px 18px rgba(60,120,180,.3),inset 0 3px 6px rgba(255,255,255,.95),inset 0 -6px 10px rgba(0,60,120,.15);
+  }
+  .knob:active{cursor:grabbing}
+  .knob-dot{position:absolute;left:50%;top:8px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25),inset 0 -2px 2px rgba(0,0,0,.12)}
+
+  /* 3 — Switch: a vertical light switch. Thumb UP = on, DOWN = off.
+     94px tall fits the cell's ~102px control area with padding to spare. */
+  .switch-track{
+    width:54px;height:94px;border-radius:999px;border:none;cursor:pointer;position:relative;padding:0;touch-action:none;
+    background:linear-gradient(180deg,#c8f5e2,#8ce8c3);
+    box-shadow:inset 0 4px 10px rgba(0,80,50,.22),inset 0 -2px 0 rgba(255,255,255,.7),0 4px 10px rgba(0,0,0,.08);
+    transition:background .2s;
+  }
+  .switch-track[aria-checked="true"]{background:linear-gradient(180deg,#7be3b8,#2fbf8f)}
+  .switch-thumb{
+    position:absolute;top:45px;left:5px;width:44px;height:44px;border-radius:50%;
+    background:linear-gradient(180deg,#fff,#e6fff5);
+    box-shadow:0 4px 0 #1e9e72,0 6px 12px rgba(0,0,0,.18),inset 0 2px 3px #fff;
+    display:grid;place-items:center;font-size:16px;color:#0b8754;
+    transition:top .14s cubic-bezier(.34,1.56,.64,1);
+  }
+  .switch-track[aria-checked="true"] .switch-thumb{top:5px}
+  .switch-state{font-weight:800}
+  .switch-state.on{color:var(--mint-d)}
+
+  /* 4 — Slider */
+  .slider-wrap{width:100%;max-width:168px}
+  .slider-track-visual{position:relative;height:34px;border-radius:999px;background:linear-gradient(90deg,#e5dbff,#d0bfff);box-shadow:inset 0 3px 8px rgba(80,50,160,.25),inset 0 -2px 0 rgba(255,255,255,.7)}
+  .slider-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--lav-d),#b197fc);width:50%}
+  .notches{display:flex;justify-content:space-between;padding:0 15px;margin-top:5px;font-size:13px;font-weight:800;color:var(--muted)}
+  #slider{
+    -webkit-appearance:none;appearance:none;width:100%;height:48px;background:transparent;cursor:pointer;margin-top:-41px;position:relative;z-index:2;display:block;
+  }
+  #slider::-webkit-slider-runnable-track{height:34px;background:transparent}
+  #slider::-webkit-slider-thumb{
+    -webkit-appearance:none;width:48px;height:48px;margin-top:-7px;border-radius:50%;
+    background:radial-gradient(circle at 32% 28%,#fff,#e5dbff 45%,#b197fc);
+    border:2px solid #fff;box-shadow:0 4px 0 #845ef7,0 8px 14px rgba(100,60,220,.35),inset 0 2px 4px #fff;
+  }
+  #slider::-moz-range-thumb{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#e5dbff 45%,#b197fc);border:2px solid #fff;box-shadow:0 4px 0 #845ef7,0 8px 14px rgba(100,60,220,.35)}
+  #slider::-moz-range-track{height:34px;background:transparent}
+
+  /* ---- Centre Muse avatar ---- */
+  .avatar-wrap{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:68px;height:68px;z-index:6;pointer-events:none;
+  }
+  .avatar-bubble{
+    position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%) scale(.6);
+    background:var(--ink);color:#fff;font-size:14px;font-weight:800;line-height:1;
+    padding:7px 11px;border-radius:999px;white-space:nowrap;opacity:0;transition:opacity .15s,transform .15s;
+    box-shadow:0 6px 14px rgba(0,0,0,.22);
+  }
+  .avatar-bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+  .avatar-bounce{width:68px;height:68px}
+  .avatar-bounce.bounce{animation:avBounce .5s cubic-bezier(.34,1.56,.64,1)}
+  .avatar-bounce.wiggle{animation:avWiggle .45s ease-in-out}
+  @keyframes avBounce{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-9px) scale(1.07)}65%{transform:translateY(2px) scale(.97)}100%{transform:translateY(0) scale(1)}}
+  @keyframes avWiggle{0%{transform:rotate(0)}25%{transform:rotate(-7deg)}55%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+  .avatar-face{
+    width:68px;height:68px;border-radius:50%;
+    background:radial-gradient(circle at 34% 28%,#ffffff,#fff3f8 55%,#ffe3f1);
+    border:3px solid #fff;
+    box-shadow:0 6px 0 rgba(214,51,108,.28),0 9px 16px rgba(90,50,80,.25),inset 0 3px 6px #fff,inset 0 -5px 9px rgba(214,51,108,.12);
+    display:grid;place-items:center;transition:box-shadow .25s;
+  }
+  .avatar-wrap.glow .avatar-face{box-shadow:0 6px 0 rgba(11,135,84,.3),0 9px 16px rgba(11,135,84,.3),0 0 0 6px rgba(60,220,160,.35),inset 0 3px 6px #fff}
+  .avatar-face svg{width:59px;height:59px;display:block}
+  /* Face parts — one group per mood, toggled by data-mood */
+  .eyes,.mouth{display:none}
+  #avatar[data-mood="idle"] .eyes-normal,#avatar[data-mood="slide"] .eyes-normal{display:block}
+  #avatar[data-mood="pop"] .eyes-happy,#avatar[data-mood="on"] .eyes-happy{display:block}
+  #avatar[data-mood="dizzy"] .eyes-dizzy{display:block}
+  #avatar[data-mood="off"] .eyes-closed{display:block}
+  #avatar[data-mood="idle"] .mouth-smile,#avatar[data-mood="on"] .mouth-grin{display:block}
+  #avatar[data-mood="pop"] .mouth-open{display:block}
+  #avatar[data-mood="dizzy"] .mouth-wavy{display:block}
+  #avatar[data-mood="off"] .mouth-flat{display:block}
+  #avatar[data-mood="slide"] .mouth-slide{display:block}
+  .eyes-normal .eye-ball{transform-box:fill-box;transform-origin:center;animation:blink 4.8s infinite}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+
+  /* Volume panel — opens from the sound icon in the top bar */
+  .vol-panel{
+    position:absolute;right:48px;top:118px;z-index:50;display:flex;align-items:center;gap:10px;
+    background:var(--card);border:2px solid rgba(0,0,0,.06);border-radius:999px;padding:10px 16px 10px 10px;
+    box-shadow:0 10px 24px rgba(90,50,80,.22);
+  }
+  .vol-panel[hidden]{display:none}
+  .vol-mute{width:48px;height:48px;flex:none;border-radius:50%;border:none;background:#ffe3f1;font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}
+  .vol-range{-webkit-appearance:none;appearance:none;width:168px;height:48px;background:transparent;cursor:pointer;margin:0;display:block}
+  .vol-range::-webkit-slider-runnable-track{height:18px;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--pink-d))}
+  .vol-range::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#ffe3f1 45%,var(--pink-d));border:3px solid #fff;box-shadow:0 4px 0 #d6336c,0 6px 12px rgba(214,51,108,.3)}
+  .vol-range::-moz-range-track{height:18px;border-radius:99px;background:var(--pink)}
+  .vol-range::-moz-range-thumb{width:42px;height:42px;border-radius:50%;background:#fff;border:3px solid var(--pink-d)}
+  .vol-val{font-weight:800;font-size:15px;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+  .lights-out .vol-panel{background:#1e2533;border-color:rgba(255,255,255,.1);color:#e8ecf4}
+  .lights-out .vol-mute{background:#33202c}
+
+  .toast{
+    position:absolute;left:50%;bottom:56px;transform:translateX(-50%) translateY(14px);opacity:0;pointer-events:none;
+    background:var(--ink);color:#fff;padding:9px 15px;border-radius:999px;font-weight:800;font-size:15px;transition:.25s;z-index:40;box-shadow:0 10px 24px rgba(0,0,0,.2);white-space:nowrap;
+  }
+
+  /* ---- Lights out: the Flip switch is the app's light switch ----
+     ON (default at startup) = the light design above. OFF = everything
+     goes dark: frame, screen, cells, controls and the avatar all switch
+     to a dark palette. Drawn entirely with our own colours, so
+     color-scheme stays "light only" and the WebView never interferes. */
+  #stage,#stage .screen,#stage .cell,#stage .toggle-btn,#stage .reset,#stage .count-pill{transition:background .35s,background-color .35s,color .35s,box-shadow .35s}
+  body.lights-out{background:#000}
+  .lights-out#stage{background:linear-gradient(145deg,#101623,#0b0e14 42%,#05070a)}
+  .lights-out .screen{background:#10141d;box-shadow:inset 0 3px 10px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,255,255,.06),inset 0 0 0 2px rgba(255,255,255,.05)}
+  .lights-out .bevel{box-shadow:inset 4px 4px 0 rgba(255,255,255,.05),inset -6px -6px 0 rgba(0,0,0,.5),inset 0 0 0 3px rgba(70,80,100,.35),inset 0 10px 24px rgba(0,0,0,.4),inset 0 -14px 28px rgba(0,0,0,.5)}
+  .lights-out .notch path:nth-of-type(2){fill:#12161f}
+  .lights-out .cell{box-shadow:inset 0 2px 0 rgba(255,255,255,.06),inset 0 -3px 0 rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.35)}
+  .lights-out .cell-pink{background:#33202c}
+  .lights-out .cell-blue{background:#1a2740}
+  .lights-out .cell-mint{background:#16302a}
+  .lights-out .cell-lav{background:#282040}
+  .lights-out .cell-pink .label{color:#e77aa8!important}
+  .lights-out .cell-blue .label{color:#6db3e8!important}
+  .lights-out .cell-mint .label{color:#4cc79a!important}
+  .lights-out .cell-lav .label{color:#a98fe8!important}
+  .lights-out .count-pill{background:rgba(0,0,0,.45);color:#cfd6e4;border-color:rgba(255,255,255,.12)}
+  .lights-out .toggle-btn,.lights-out .reset{background:#1e2533;color:#e8ecf4;border-color:rgba(255,255,255,.1);box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .lights-out .big-btn{background:radial-gradient(circle at 32% 28%,#a34a72,var(--pink-d) 42%,#8e2a56 78%);box-shadow:0 8px 0 #6e1f42,0 12px 20px rgba(0,0,0,.5),inset 0 3px 6px rgba(255,255,255,.25),inset 0 -6px 10px rgba(0,0,0,.35);color:#ffd6e8}
+  .lights-out .knob{background:radial-gradient(circle at 35% 30%,#4a6d99,var(--blue-d) 45%,#2c5a8a 85%);box-shadow:0 6px 0 #1d4066,0 10px 18px rgba(0,0,0,.5),inset 0 3px 6px rgba(255,255,255,.25),inset 0 -6px 10px rgba(0,0,0,.4)}
+  .lights-out .knob-ticks{opacity:.35}
+  .lights-out .switch-track{background:linear-gradient(180deg,#232b3d,#1a2130)}
+  .lights-out .switch-track[aria-checked="true"]{background:linear-gradient(180deg,#7be3b8,#2fbf8f)}
+  .lights-out .slider-track-visual{background:linear-gradient(90deg,#2c2450,#3a2f66)}
+  .lights-out .slider-fill{background:linear-gradient(90deg,#5a3ec9,#7a5ce0)}
+  .lights-out #slider::-webkit-slider-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
+  .lights-out #slider::-moz-range-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
+  .lights-out .avatar-face{background:radial-gradient(circle at 34% 28%,#3a3550,#2a2438 55%,#1d1930);border-color:#3a3550;box-shadow:0 6px 0 rgba(0,0,0,.5),0 9px 16px rgba(0,0,0,.55),inset 0 3px 6px rgba(255,255,255,.08)}
+  .lights-out #avatar [fill="#3a2e3f"]{fill:#e8e2f2}
+  .lights-out #avatar [stroke="#3a2e3f"]{stroke:#e8e2f2}
+  .lights-out .toast{border:1px solid rgba(255,255,255,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="screen"></div>
+
+  <!-- Frame notch: teardrop dip of the device rim around the camera.
+       Fill = frame texture, stroke = border along the same curve (guide path,
+       scaled to this app's 16px rim: y=18, depth 46, width 150, k=33). -->
+  <svg class="notch" viewBox="0 0 480 480" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="notchGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff8e7"/>
+        <stop offset=".5" stop-color="#fff7e6"/>
+        <stop offset="1" stop-color="#ffe8cc"/>
+      </linearGradient>
+      <filter id="notchBlur" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="2.2"/>
+      </filter>
+    </defs>
+    <!-- soft inner shadow the rim casts onto the screen below the dip -->
+    <path d="M165 18 C198 18 194.7 64 240 64 C285.3 64 282 18 315 18"
+          fill="none" stroke="rgba(70,40,60,.22)" stroke-width="5" filter="url(#notchBlur)"/>
+    <!-- teardrop fill in the frame's cream texture -->
+    <path d="M165 0 L165 18 C198 18 194.7 64 240 64 C285.3 64 282 18 315 18 L315 0 Z"
+          fill="url(#notchGrad)"/>
+    <!-- border stroked along the dip, running into the screen's top edge line -->
+    <path d="M145 18 L165 18 C198 18 194.7 64 240 64 C285.3 64 282 18 315 18 L335 18"
+          fill="none" stroke="rgba(160,90,20,.30)" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+
+  <main class="content" aria-label="Fidget toy">
+    <div class="topbar">
+      <div class="counter" aria-live="polite"><span>FIDGETS</span><b id="totalCount">0</b></div>
+      <div class="toggles">
+        <button class="toggle-btn" id="soundBtn" aria-expanded="false" aria-label="Volume" title="Volume">🔊</button>
+        <button class="toggle-btn" id="hapticBtn" aria-pressed="true" aria-label="Toggle vibration" title="Vibration">📳</button>
+        <button class="reset" id="resetBtn">Reset</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- 1 Button -->
+      <section class="cell cell-pink" aria-label="Pop button">
+        <div class="cell-head">
+          <div class="label" style="color:#c2255c">Pop</div>
+          <span class="count-pill"><span id="btnCount">0</span> pops</span>
+        </div>
+        <div class="control">
+          <div class="big-btn-wrap">
+            <div class="pop-ring" id="popRing"></div>
+            <button class="big-btn" id="bigBtn" aria-label="Pop button">●</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 Knob -->
+      <section class="cell cell-blue" aria-label="Twist knob">
+        <div class="cell-head">
+          <div class="label" style="color:#1971c2">Twist</div>
+          <span class="count-pill"><span id="knobVal">0°</span> · <span id="knobCount">0</span></span>
+        </div>
+        <div class="control">
+          <div class="knob-wrap">
+            <div class="knob-ticks"></div>
+            <button class="knob" id="knob" aria-label="Twist knob, drag to rotate"><span class="knob-dot"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Switch -->
+      <section class="cell cell-mint" aria-label="Flip switch">
+        <div class="cell-head">
+          <div class="label" style="color:#0b8754">Flip</div>
+          <span class="count-pill"><span class="switch-state on" id="switchState">ON</span> · <span id="switchCount">0</span></span>
+        </div>
+        <div class="control">
+          <button class="switch-track" id="switchBtn" role="switch" aria-checked="true" aria-label="Light switch — tap to toggle, swipe up for on, swipe down for off">
+            <span class="switch-thumb" id="switchThumb">●</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4 Slider -->
+      <section class="cell cell-lav" aria-label="Slide slider">
+        <div class="cell-head">
+          <div class="label" style="color:#7048c9">Slide</div>
+          <span class="count-pill">Lv <span id="sliderVal">3</span> · <span id="sliderCount">0</span></span>
+        </div>
+        <div class="control">
+          <div class="slider-wrap">
+            <div class="slider-track-visual"><div class="slider-fill" id="sliderFill"></div></div>
+            <input type="range" id="slider" min="1" max="5" step="1" value="3" aria-label="Slider, levels 1 to 5">
+            <div class="notches"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Centre Muse avatar — reacts to every control, never blocks them -->
+      <div class="avatar-wrap" id="avatarWrap" aria-hidden="true">
+        <div class="avatar-bubble" id="avatarBubble">Pop!</div>
+        <div class="avatar-bounce" id="avatarBounce">
+          <div id="avatarTilt">
+            <div class="avatar-face">
+              <svg id="avatar" data-mood="idle" viewBox="0 0 100 100" role="img" aria-label="Muse avatar">
+                <!-- spark -->
+                <path d="M50 4 L53.5 13.5 L63 17 L53.5 20.5 L50 30 L46.5 20.5 L37 17 L46.5 13.5 Z" fill="#f2b705"/>
+                <!-- ears -->
+                <circle cx="17" cy="58" r="7" fill="#ffd6e8"/>
+                <circle cx="83" cy="58" r="7" fill="#ffd6e8"/>
+                <!-- cheeks -->
+                <ellipse cx="30" cy="66" rx="7" ry="4.5" fill="#ffb3d9" opacity=".85"/>
+                <ellipse cx="70" cy="66" rx="7" ry="4.5" fill="#ffb3d9" opacity=".85"/>
+                <!-- eyes: normal -->
+                <g class="eyes eyes-normal" fill="#3a2e3f">
+                  <circle class="eye-ball" cx="38" cy="54" r="4.6"/>
+                  <circle class="eye-ball" cx="62" cy="54" r="4.6"/>
+                  <circle cx="39.6" cy="52.4" r="1.5" fill="#fff"/>
+                  <circle cx="63.6" cy="52.4" r="1.5" fill="#fff"/>
+                </g>
+                <!-- eyes: happy arcs -->
+                <g class="eyes eyes-happy" fill="none" stroke="#3a2e3f" stroke-width="3.6" stroke-linecap="round">
+                  <path d="M31 56 Q38 47 45 56"/>
+                  <path d="M55 56 Q62 47 69 56"/>
+                </g>
+                <!-- eyes: dizzy X -->
+                <g class="eyes eyes-dizzy" fill="none" stroke="#3a2e3f" stroke-width="3.4" stroke-linecap="round">
+                  <path d="M33 49 L43 59 M43 49 L33 59"/>
+                  <path d="M57 49 L67 59 M67 49 L57 59"/>
+                </g>
+                <!-- eyes: closed / sleepy -->
+                <g class="eyes eyes-closed" fill="none" stroke="#3a2e3f" stroke-width="3.4" stroke-linecap="round">
+                  <path d="M31 54 Q38 59 45 54"/>
+                  <path d="M55 54 Q62 59 69 54"/>
+                </g>
+                <!-- mouths -->
+                <path class="mouth mouth-smile" d="M41 66 Q50 74 59 66" fill="none" stroke="#3a2e3f" stroke-width="3.4" stroke-linecap="round"/>
+                <path class="mouth mouth-grin" d="M38 64 Q50 78 62 64 Q50 70 38 64 Z" fill="#3a2e3f"/>
+                <ellipse class="mouth mouth-open" cx="50" cy="69" rx="6" ry="7.5" fill="#3a2e3f"/>
+                <path class="mouth mouth-wavy" d="M39 69 Q44 64 50 69 Q56 74 61 69" fill="none" stroke="#3a2e3f" stroke-width="3.4" stroke-linecap="round"/>
+                <path class="mouth mouth-flat" d="M44 69 L56 69" fill="none" stroke="#3a2e3f" stroke-width="3.4" stroke-linecap="round"/>
+                <ellipse class="mouth mouth-slide" id="mouthSlide" cx="50" cy="68" rx="9" ry="4" fill="#3a2e3f"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="vol-panel" id="volPanel" hidden>
+    <button class="vol-mute" id="muteBtn" aria-label="Mute">🔊</button>
+    <input type="range" class="vol-range" id="volRange" min="0" max="100" step="1" value="45" aria-label="Volume level">
+    <span class="vol-val" id="volVal">45%</span>
+  </div>
+
+  <div class="bevel"></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+(function(){
+  // ---- Charm stage fit (per guide) ----
+  var stage=document.getElementById('stage');
+  function fit(){ var s=Math.min(innerWidth,innerHeight)/480; stage.style.transform='translate(-50%,-50%) scale('+s+')'; }
+  addEventListener('resize',fit); fit();
+  document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+
+  var total=0, counts={btn:0, knob:0, sw:0, slider:0};
+  var soundOn=true, hapticOn=true;
+  var audioCtx=null, masterGain=null;
+  // All sound routes through one master GainNode — Web Audio does not
+  // follow the Charm's system volume. The level is set from the volume
+  // panel (sound icon in the top bar); it starts at 45%.
+  var volume=0.45, muted=false;
+
+  var totalEl=document.getElementById('totalCount');
+  function bump(key, elId){
+    counts[key]++; total++;
+    totalEl.textContent=total;
+    var el=document.getElementById(elId); if(el) el.textContent=counts[key];
+  }
+  function buzz(pattern){
+    if(!hapticOn) return;
+    if(navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} }
+  }
+  function ctx(){
+    if(!audioCtx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(AC){
+        audioCtx=new AC();
+        masterGain=audioCtx.createGain();
+        masterGain.gain.value=muted?0:volume;
+        masterGain.connect(audioCtx.destination);
+      }
+    }
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function outDest(ac){ return masterGain || ac.destination; }
+  function tone(freq, freqEnd, dur, type, vol, when){
+    if(!soundOn) return; var ac=ctx(); if(!ac) return;
+    var t=ac.currentTime+(when||0);
+    var o=ac.createOscillator(), g=ac.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+    if(freqEnd) o.frequency.exponentialRampToValueAtTime(Math.max(30,freqEnd), t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.22, t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(outDest(ac)); o.start(t); o.stop(t+dur+0.05);
+  }
+  function noiseBurst(dur, vol, freq){
+    if(!soundOn) return; var ac=ctx(); if(!ac) return;
+    var len=Math.max(1, Math.floor(ac.sampleRate*dur));
+    var buf=ac.createBuffer(1,len,ac.sampleRate); var d=buf.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+    var src=ac.createBufferSource(); src.buffer=buf;
+    var f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||1800; f.Q.value=0.9;
+    var g=ac.createGain(); g.gain.value=vol||0.25;
+    src.connect(f); f.connect(g); g.connect(outDest(ac)); src.start();
+  }
+  function sndPop(){ tone(520,140,0.14,'sine',0.32); noiseBurst(0.05,0.12,900); }
+  function sndTick(){ tone(1400,900,0.035,'square',0.10); noiseBurst(0.02,0.10,2600); }
+  function sndClack(on){ tone(on?340:260, on?180:140, 0.07,'square',0.16); noiseBurst(0.06,0.28,1200); tone(on?660:520,null,0.06,'sine',0.12,0.03); }
+  function sndSlide(v){ tone(300+v*90, 260+v*90, 0.07,'triangle',0.20); noiseBurst(0.03,0.12,2000); }
+
+  var toastEl=document.getElementById('toast'), toastTimer=null;
+  function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ toastEl.classList.remove('show'); },1600); }
+
+  // ---- Muse avatar reactions ----
+  var avatar=document.getElementById('avatar'),
+      avatarWrap=document.getElementById('avatarWrap'),
+      avatarBounce=document.getElementById('avatarBounce'),
+      avatarTilt=document.getElementById('avatarTilt'),
+      bubble=document.getElementById('avatarBubble'),
+      mouthSlide=document.getElementById('mouthSlide'),
+      moodTimer=null, bubbleTimer=null;
+  function react(mood, word, anim, holdMs){
+    avatar.setAttribute('data-mood', mood);
+    avatarWrap.classList.toggle('glow', mood==='on');
+    if(word){
+      bubble.textContent=word; bubble.classList.add('show');
+      clearTimeout(bubbleTimer); bubbleTimer=setTimeout(function(){ bubble.classList.remove('show'); }, holdMs||950);
+    }
+    if(anim){
+      avatarBounce.classList.remove('bounce','wiggle'); void avatarBounce.offsetWidth; avatarBounce.classList.add(anim);
+    }
+    clearTimeout(moodTimer);
+    moodTimer=setTimeout(function(){
+      avatar.setAttribute('data-mood','idle'); avatarWrap.classList.remove('glow');
+      avatarTilt.style.transform='';
+    }, holdMs||950);
+  }
+
+  // Sound icon opens the volume panel (slider + mute)
+  var soundBtn=document.getElementById('soundBtn'), hapticBtn=document.getElementById('hapticBtn');
+  var volPanel=document.getElementById('volPanel'), volRange=document.getElementById('volRange'),
+      volVal=document.getElementById('volVal'), muteBtn=document.getElementById('muteBtn');
+  function applyVol(){
+    soundOn=!muted&&volume>0;
+    if(masterGain) masterGain.gain.value=muted?0:volume;
+    var icon=soundOn?'🔊':'🔇';
+    soundBtn.textContent=icon; muteBtn.textContent=icon;
+    volVal.textContent=Math.round(volume*100)+'%';
+  }
+  soundBtn.addEventListener('click', function(){
+    var open=volPanel.hidden;
+    volPanel.hidden=!open;
+    soundBtn.setAttribute('aria-expanded', String(open));
+    if(open) ctx();
+  });
+  document.addEventListener('pointerdown', function(e){
+    if(!volPanel.hidden&&!volPanel.contains(e.target)&&!soundBtn.contains(e.target)){
+      volPanel.hidden=true; soundBtn.setAttribute('aria-expanded','false');
+    }
+  });
+  volRange.addEventListener('input', function(){
+    volume=parseInt(volRange.value,10)/100;
+    if(volume>0) muted=false;
+    applyVol();
+  });
+  volRange.addEventListener('change', function(){ if(soundOn) sndTick(); });
+  muteBtn.addEventListener('click', function(){
+    muted=!muted; applyVol();
+    if(!muted){ ctx(); sndTick(); }
+    toast(muted?'Muted':'Sound on');
+  });
+  applyVol();
+  hapticBtn.addEventListener('click', function(){
+    hapticOn=!hapticOn; hapticBtn.setAttribute('aria-pressed', String(hapticOn)); hapticBtn.textContent=hapticOn?'📳':'🚫';
+    if(hapticOn) buzz(30); toast(hapticOn?'Vibration on':'Vibration off');
+  });
+
+  // 1 Big button
+  var ring=document.getElementById('popRing');
+  document.getElementById('bigBtn').addEventListener('click', function(){
+    bump('btn','btnCount'); sndPop(); buzz(18);
+    ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+    react('pop','Pop!','bounce',850);
+    if(counts.btn===25) toast('25 pops!'); if(counts.btn===50) toast('50 pops — pro fidgeter!');
+  });
+
+  // 2 Knob — drag to rotate
+  var knob=document.getElementById('knob'), knobVal=document.getElementById('knobVal');
+  var angle=0, lastPointerAngle=null, lastTickSector=null, dragging=false;
+  function pointerAngle(e){
+    var r=knob.getBoundingClientRect(); var cx=r.left+r.width/2, cy=r.top+r.height/2;
+    return Math.atan2(e.clientY-cy, e.clientX-cx)*180/Math.PI;
+  }
+  function renderKnob(){ knob.style.transform='rotate('+angle+'deg)'; var disp=((Math.round(angle)%360)+360)%360; knobVal.textContent=disp+'°'; }
+  function knobReact(){
+    // Avatar goes dizzy and leans with the spin
+    avatarTilt.style.transform='rotate('+(((angle%60)+60)%60-30)*0.5+'deg)';
+    react('dizzy','Wheee!','wiggle',1100);
+  }
+  knob.addEventListener('pointerdown', function(e){ dragging=true; lastPointerAngle=pointerAngle(e); try{ knob.setPointerCapture(e.pointerId); }catch(err){} ctx(); });
+  knob.addEventListener('pointermove', function(e){
+    if(!dragging) return; var a=pointerAngle(e); var delta=a-lastPointerAngle;
+    if(delta>180) delta-=360; if(delta<-180) delta+=360; lastPointerAngle=a; angle+=delta; renderKnob();
+    var sector=Math.floor(angle/30);
+    if(sector!==lastTickSector){ lastTickSector=sector; bump('knob','knobCount'); sndTick(); buzz(8); knobReact(); }
+  });
+  function endKnob(){ dragging=false; }
+  knob.addEventListener('pointerup', endKnob); knob.addEventListener('pointercancel', endKnob);
+  knob.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key==='ArrowUp'){ angle+=30; renderKnob(); bump('knob','knobCount'); sndTick(); buzz(8); knobReact(); e.preventDefault(); }
+    if(e.key==='ArrowLeft'||e.key==='ArrowDown'){ angle-=30; renderKnob(); bump('knob','knobCount'); sndTick(); buzz(8); knobReact(); e.preventDefault(); }
+  });
+  renderKnob();
+
+  // 3 Switch — the app's light switch. Starts ON in light mode; flipping
+  // it off puts the whole app into lights-out (dark) mode, and back.
+  var sw=document.getElementById('switchBtn'), swState=document.getElementById('switchState'), swThumb=document.getElementById('switchThumb');
+  var isOn=true;
+  function applyLights(){
+    document.body.classList.toggle('lights-out', !isOn);
+    stage.classList.toggle('lights-out', !isOn);
+    sw.setAttribute('aria-checked', String(isOn));
+    swState.textContent=isOn?'ON':'OFF'; swState.classList.toggle('on', isOn); swThumb.textContent=isOn?'●':'○';
+  }
+  function setLights(on){
+    if(on===isOn) return;
+    isOn=on; applyLights();
+    bump('sw','switchCount'); sndClack(isOn); buzz([22,30,22]);
+    if(isOn) react('on','Lights on!','bounce',1200); else react('off','Lights out…',null,1200);
+  }
+  // Tap toggles; swipe up = on, swipe down = off. The pointer handler does
+  // the work and suppresses the click that follows it; a bare click (e.g.
+  // keyboard) still toggles.
+  var swStartY=null, swSuppressClick=false;
+  sw.addEventListener('pointerdown', function(e){ swStartY=e.clientY; try{ sw.setPointerCapture(e.pointerId); }catch(err){} });
+  sw.addEventListener('pointerup', function(e){
+    if(swStartY===null) return;
+    var dy=e.clientY-swStartY; swStartY=null;
+    swSuppressClick=true; setTimeout(function(){ swSuppressClick=false; },80);
+    if(dy<=-12) setLights(true);
+    else if(dy>=12) setLights(false);
+    else setLights(!isOn);
+  });
+  sw.addEventListener('pointercancel', function(){ swStartY=null; });
+  sw.addEventListener('click', function(){ if(!swSuppressClick) setLights(!isOn); });
+
+  // 4 Slider
+  var slider=document.getElementById('slider'), sliderFill=document.getElementById('sliderFill'), sliderVal=document.getElementById('sliderVal');
+  var lastSliderVal=parseInt(slider.value,10);
+  function renderSlider(){ var v=parseInt(slider.value,10); sliderVal.textContent=v; sliderFill.style.width=((v-1)/4*100)+'%'; if(sliderFill.style.width==='0%') sliderFill.style.width='8%'; }
+  slider.addEventListener('input', function(){
+    var v=parseInt(slider.value,10); renderSlider();
+    if(v!==lastSliderVal){
+      lastSliderVal=v; bump('slider','sliderCount'); sndSlide(v); buzz(12);
+      mouthSlide.setAttribute('rx', String(3+v*2.2));
+      react('slide','Level '+v+'!', v>=4?'bounce':'wiggle', 900);
+    }
+  });
+  renderSlider();
+
+  // Reset
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    total=0; counts={btn:0,knob:0,sw:0,slider:0};
+    totalEl.textContent='0';
+    ['btnCount','knobCount','switchCount','sliderCount'].forEach(function(id){ document.getElementById(id).textContent='0'; });
+    angle=0; renderKnob(); lastTickSector=null;
+    if(!isOn){ isOn=true; applyLights(); }
+    slider.value='3'; lastSliderVal=3; renderSlider();
+    avatar.setAttribute('data-mood','idle'); avatarWrap.classList.remove('glow'); avatarTilt.style.transform='';
+    sndTick(); buzz(20); toast('Counters reset');
+  });
+
+  // Wake audio on first interaction anywhere (Charm first-touch unlock)
+  document.addEventListener('pointerdown', function(){ ctx(); }, {once:true});
+})();
+</script>
+</body>
+</html>

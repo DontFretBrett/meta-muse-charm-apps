@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480" role="img" aria-label="Muse Charm safe zones diagram">
+  <defs>
+    <clipPath id="screen"><rect x="0" y="0" width="480" height="480" rx="144" ry="144"/></clipPath>
+  </defs>
+  <rect width="480" height="480" fill="#111"/>
+  <g clip-path="url(#screen)">
+    <rect width="480" height="480" fill="#0b0e14"/>
+    <!-- full-width band y144-336 -->
+    <rect x="0" y="144" width="480" height="192" fill="#5b8cff" opacity="0.12"/>
+    <!-- safe box -->
+    <rect x="48" y="48" width="384" height="384" rx="18" fill="none" stroke="#3ddc97" stroke-width="3" stroke-dasharray="10 6"/>
+    <rect x="48" y="48" width="384" height="384" rx="18" fill="#3ddc97" opacity="0.07"/>
+    <!-- keep-clear BOUNDING BOX for the camera: 128 wide x 64 deep
+         (x 176-304, y 0-64) is the box to keep content out of,
+         NOT the shape/size of the cutout -->
+    <rect x="26" y="2" width="148" height="60" fill="#f5b84c" opacity="0.13"/>
+    <rect x="306" y="2" width="148" height="60" fill="#f5b84c" opacity="0.13"/>
+    <rect x="176" y="0" width="128" height="64" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.8"/>
+    <!-- side sections beside the notch: chrome lives here, justified TO the
+         notch — anchors ~11px in from the teardrop border at this height
+         (x174 / x306), content extending outward to the screen edge -->
+    <rect x="24" y="20" width="146" height="26" rx="8" fill="#f5b84c" opacity="0.14"/>
+    <rect x="310" y="20" width="146" height="26" rx="8" fill="#f5b84c" opacity="0.14"/>
+    <line x1="174" y1="16" x2="174" y2="50" stroke="#f5b84c" stroke-width="2"/>
+    <line x1="306" y1="16" x2="306" y2="50" stroke="#f5b84c" stroke-width="2"/>
+    <!-- bottom frame band: page-cycle bar lives here, below the safe box -->
+    <rect x="0" y="402" width="480" height="78" fill="#5b8cff" opacity="0.10"/>
+    <!-- the frame dip: a TEARDROP drawn for the diagram starting at the
+         TOP EDGE of the device (y=0), so the shoulders flow straight into
+         the edge with NO rectangular step or strip. Same bell curve as the
+         reference apps (widest 150 at the top, tapering to a soft point at
+         240,58), just anchored at y=0 instead of a frame's inner line —
+         in a framed app the strip above the inner line is the frame
+         itself, so no step shows there either. Filled area narrows
+         quickly: only a little padding around the circular camera. -->
+    <path d="M165 0 C198 0 194.7 58 240 58 C285.3 58 282 0 315 0 Z" fill="#1e2533"/>
+    <path d="M165 0 C198 0 194.7 58 240 58 C285.3 58 282 0 315 0" fill="none" stroke="#8b95a7" stroke-width="2"/>
+    <!-- the circular camera itself, near the top centre of the teardrop (schematic) -->
+    <circle cx="240" cy="21" r="11" fill="#000" stroke="#666" stroke-width="1.5"/>
+    <circle cx="240" cy="21" r="4" fill="#1a2a44"/>
+  </g>
+  <rect x="0.5" y="0.5" width="479" height="479" rx="144" fill="none" stroke="#555" stroke-width="2"/>
+  <g font-family="system-ui,sans-serif" fill="#f2f4f8">
+    <text x="240" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#ff9a9a">TEARDROP NOTCH — little padding</text>
+    <text x="240" y="112" text-anchor="middle" font-size="12" fill="#ffb3b3">around the circular camera</text>
+    <text x="240" y="130" text-anchor="middle" font-size="11" fill="#8b95a7">dashed = keep-clear box x 176–304 · y 0–64</text>
+    <text x="97" y="37" text-anchor="middle" font-size="10" fill="#f5b84c">page name · ~11px in</text>
+    <text x="383" y="37" text-anchor="middle" font-size="10" fill="#f5b84c">status · ~11px in</text>
+    <text x="240" y="446" text-anchor="middle" font-size="11" fill="#8fb4ff">bottom frame band — page buttons + dots live here</text>
+    <text x="240" y="225" text-anchor="middle" font-size="20" font-weight="800" fill="#3ddc97">SAFE BOX</text>
+    <text x="240" y="250" text-anchor="middle" font-size="14">x 48–432 · y 48–432</text>
+    <text x="240" y="272" text-anchor="middle" font-size="12" fill="#8b95a7">all readable / tappable content in here</text>
+    <text x="240" y="322" text-anchor="middle" font-size="12" fill="#8fb4ff">full-width only in y 144–336</text>
+    <text x="240" y="462" text-anchor="middle" font-size="12" fill="#8b95a7">480 × 480 CSS px · corners r=144</text>
+  </g>
+</svg>
