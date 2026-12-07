@@ -55,3 +55,15 @@ Also provide a permanent replace/update path. A saved credential can still need 
 **What happened:** Successive versions revealed different problems: clipped edges first, then cramped controls. The successful change was a restructuring of the interface.
 
 **What to do instead:** Use photos of the app on the Charm to guide revisions with Muse. Describe the specific clipped line, crowded row, or hard-to-tap control. Recheck the revised app on the device, and split screens when spacing changes alone are insufficient.
+
+## Readable in a screenshot is not readable in the hand
+
+**What happened:** A trip card with a correct layout and design-system type sizes was still hard to read at a comfortable holding distance on the device — small subtitles and a muted, low-contrast palette (December 6, 2026).
+
+**What to do instead:** Judge readability at arm's length in a bright room. Data text goes at least 17–18px in near-white; muted accent colours are decoration, never data.
+
+## Measured numbers beat approximations (community merge)
+
+**What happened:** This repo's first geometry was estimated from device photos (~466px viewport, vmin insets). Joshua Timothy's [demo repo](https://github.com/jdtimothy/muse-charm-apps-demo) published exact measurements from his own device testing — 480×480 stage, 144px corner radius, 48px safe box, teardrop notch — plus three platform behaviours found nowhere in this repo's testing: the WebView auto-darkens pages that don't declare a `color-scheme`, sensors deliver nothing until the first touch, and no compass exists on the device.
+
+**What to do instead:** Use the measured spec in [MEASURED_SPEC.md](MEASURED_SPEC.md). Where two careful testers disagree, prefer the one with the measurement — and merge openly, with credit.

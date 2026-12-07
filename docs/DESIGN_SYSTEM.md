@@ -12,23 +12,17 @@ For example, a test screen can show one hero number and one action button. Its d
 
 ## Display and safe frame
 
-The Charm has a squircle display with a viewport of ~466 CSS px square, deep corner curves, and a camera notch at the top center.
+The Charm has a squircle display — **480×480 CSS px** viewport on a 466×466 physical panel, corners rounding off at a **144px radius**, and a camera notch at the top center. Build on a fixed 480×480 stage, centred and scaled to fit; the full measured spec (page setup, corner-inset formula, notch teardrop path, frame rules) is in [MEASURED_SPEC.md](MEASURED_SPEC.md).
 
 `env(safe-area-inset-*)` reports `0` on the Charm. Never rely on it to protect content.
 
-Use explicit viewport-relative insets:
-
-| Edge | Starting inset |
-| --- | --- |
-| Top | ~11vmin |
-| Bottom | ~9.5vmin |
-| Left and right | ~7.5vmin |
-
-These insets define the safe frame for content and controls. Verify their effect on the device.
+All readable and tappable content lives inside the **48px safe box** (x 48–432, y 48–432). Keep the camera zone (x 176–304, y 0–64) clear, and use full-width elements only between y 144–336, where the sides are straight. App chrome (status, page names, page-cycle bars) belongs in the space *outside* the safe box, per the measured spec — it should never cover content.
 
 Header and bottom-navigation rows need **extra horizontal inset** because the corner curve cuts furthest into those rows. Keep critical content out of the corners, including navigation controls, labels, and values.
 
 Do not place footer taglines at the very bottom edge. The bottom curve can clip the last line even inside the standard inset. End content above the bottom padding.
+
+Declare the app's colour scheme (`<meta name="color-scheme">` plus the CSS `color-scheme` property). The Charm is locked to dark mode and its WebView auto-darkens undeclared pages — an undeclared palette will not survive on the device.
 
 ## Navigation
 
@@ -45,7 +39,7 @@ Apply extra horizontal inset to navigation placed near the bottom curve.
 
 ## Typography
 
-Use this scale at the ~466 CSS px viewport:
+Use this scale at the 480 CSS px viewport:
 
 | Role | Size |
 | --- | --- |
@@ -59,6 +53,8 @@ Use this scale at the ~466 CSS px viewport:
 Nothing should fall below 13px. The minimum is a floor, not a target for normal text.
 
 If a label or value does not fit, revise the layout, shorten the wording, or move information to another screen.
+
+**The holding-distance rule:** CSS size is not readability — the Charm is read at 12–18 inches, often in daylight. Data text (times, names, confirmation numbers) must be at least 17–18px in near-white, high contrast. Muted accent colours (dim gold, ember, gray) are decoration only, never data. If a tile needs a small subtitle to make sense, the tile is carrying too much — split it or cut the subtitle to one essential line. Judge every screen by "readable in one glance at arm's length in a bright room," not by how it looks in a dark room or a desktop capture. (Learned December 6, 2026, from the Austin trip card: correct layout, too-small subtitles, low-contrast palette — hard to read at a comfortable holding distance.)
 
 ## Touch targets
 
@@ -123,6 +119,15 @@ Credential setup must support correction:
 - Always provide a replace/update path, with the update form on the phone.
 
 Do not describe a service’s explicit credential rejection as “unreachable.”
+
+## Sensors, vibration, and sound
+
+The Charm exposes an accelerometer, gyroscope, orientation (yaw only), and battery through the Generic Sensor API, plus `navigator.vibrate()` and Web Audio. Two platform behaviours shape every sensor app:
+
+- **Nothing flows until the first touch.** The WebView delivers zero sensor readings until the user taps once — no error, just `waiting`. Every sensor app needs a big **Start Sensors** button that *is* that deliberate first touch, shown on every view until readings are fresh (arrived within ~2 seconds — liveness is freshness, never a latch on the first reading).
+- **There is no compass.** No magnetic heading exists on the device; derive pitch/roll from the accelerometer, never from orientation beta/gamma.
+
+Web Audio ignores the device volume — route all sound through one master GainNode starting at 40–50%. Full patterns and code: [MEASURED_SPEC.md](MEASURED_SPEC.md#sensors) and [examples/sensor-demo.html](../examples/sensor-demo.html).
 
 ## Device-tested example
 
